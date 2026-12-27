@@ -64,10 +64,11 @@ export async function POST(req: Request) {
     if (!user)
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    // 2. Update the user's role directly on the User table
+    // 2. Update the user's role (only BUYER or SELLER allowed via self-service)
+    const validRole = roleName === "SELLER" ? "SELLER" : "BUYER";
     await prisma.user.update({
       where: { id: user.id },
-      data: { role: roleName },
+      data: { role: validRole },
     });
 
     return NextResponse.json({ success: true });

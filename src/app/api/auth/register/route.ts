@@ -61,8 +61,8 @@ export async function POST(req: Request) {
       );
     }
 
-    // Validate role
-    const validRole = role === "SELLER" || role === "ADMIN" ? role : "BUYER";
+    // Validate role (prevent self-registration as ADMIN)
+    const validRole = role === "SELLER" ? "SELLER" : "BUYER";
 
     // Register user with email verification
     const result = await registerWithEmail(email, password, name, validRole);

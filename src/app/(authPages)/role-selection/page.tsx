@@ -10,7 +10,7 @@ export default function RoleSelectionPage() {
 
   const selectRole = async (roleName: "BUYER" | "SELLER") => {
     try {
-      const response = await fetch("/api/user/set-role", {
+      const response = await fetch("/api/auth/set-role", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ roleName }),

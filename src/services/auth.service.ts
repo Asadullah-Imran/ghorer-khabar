@@ -43,8 +43,5 @@ export async function loginUser(data: { email: string; password: string }) {
   } catch (error: any) {
     console.error("Login Service Error:", error);
     throw error;
-  } finally {
-    // Any cleanup tasks can be performed here
-    await prisma.$disconnect();
   }
 }

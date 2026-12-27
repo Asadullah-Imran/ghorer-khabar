@@ -7,7 +7,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getFallbackDishRecommendations } from '@/lib/services/fallbackRecommendations';
 
 const ML_SERVICE_URL = process.env.ML_SERVICE_URL || 'http://localhost:8000';
-const ML_SERVICE_API_KEY = process.env.ML_SERVICE_API_KEY;
+const ML_SERVICE_API_KEY = process.env.ML_SERVICE_API_KEY || process.env.ML_API_KEY;
 
 export async function GET(
   request: NextRequest,

@@ -37,7 +37,7 @@ export default async function ChefProfilePage() {
   });
 
   if (!kitchen) {
-    redirect("/chef/onboarding");
+    redirect("/chef-onboarding");
   }
 
   // Fetch menu items for this kitchen

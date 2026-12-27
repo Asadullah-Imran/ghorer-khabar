@@ -55,6 +55,17 @@ export async function POST(req: Request) {
       );
     }
 
+    // Validate item quantities are positive integers
+    const invalidItem = items.find(
+      (i: any) => !i?.id || !Number.isInteger(i.quantity) || i.quantity <= 0
+    );
+    if (invalidItem) {
+      return NextResponse.json(
+        { error: "Each item must have a valid id and a positive integer quantity" },
+        { status: 400 }
+      );
+    }
+
     // 1. Fetch items from DB to get real prices and kitchenId
     const itemIds = items.map((i: any) => i.id);
     const dbItems = await prisma.menu_items.findMany({

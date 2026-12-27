@@ -15,7 +15,7 @@ async function getAuthenticatedChefId() {
 
   let userId = user?.id;
 
-  if (!userId && error) {
+  if (!userId) {
     const cookieStore = await cookies();
     const token = cookieStore.get("auth_token")?.value;
     if (token) {
