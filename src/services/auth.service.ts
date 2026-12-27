@@ -4,9 +4,10 @@ import { prisma } from "@/lib/prisma/prisma";
 
 export async function loginUser(data: { email: string; password: string }) {
   try {
+    const email = data.email.trim().toLowerCase();
     // 1. Find the user by email
     const user = await prisma.user.findUnique({
-      where: { email: data.email },
+      where: { email },
     });
 
     // 2. If user doesn't exist, throw error
@@ -16,6 +17,11 @@ export async function loginUser(data: { email: string; password: string }) {
 
     // 3. Check if user has a password (might be OAuth user)
     if (!user.password) {
+      if (user.authProvider === "GOOGLE") {
+        throw new Error(
+          "This account uses Google Sign-In. Please continue with Google."
+        );
+      }
       throw new Error("Invalid email or password");
     }
 

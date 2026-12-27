@@ -44,9 +44,9 @@ export async function POST(req: Request) {
     const body = await req.json();
     console.log("Login attempt with body:", body);
 
-    // Trim email to remove whitespace
+    // Trim and normalize email
     if (body.email) {
-      body.email = body.email.trim();
+      body.email = body.email.trim().toLowerCase();
     }
 
     // Validate input with Zod

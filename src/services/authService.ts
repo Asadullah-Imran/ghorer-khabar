@@ -14,12 +14,13 @@ import {
  * Creates unverified user and sends verification email
  */
 export async function registerWithEmail(
-  email: string,
+  rawEmail: string,
   password: string,
   name: string,
   role: "BUYER" | "SELLER" | "ADMIN" = "BUYER"
 ) {
   try {
+    const email = rawEmail.trim().toLowerCase();
     // Check if user already exists
     const existingUser = await prisma.user.findUnique({
       where: { email },
@@ -136,33 +137,32 @@ export async function verifyEmail(token: string) {
  * Register or login user via OAuth (Google)
  */
 export async function handleOAuthUser(
-  email: string,
+  rawEmail: string,
   name: string,
   providerId: string,
   avatar?: string,
   role: "BUYER" | "SELLER" | "ADMIN" = "BUYER"
 ) {
   try {
+    const email = rawEmail.trim().toLowerCase();
     // Check if user exists
     const existingUser = await prisma.user.findUnique({
       where: { email },
     });
 
     if (existingUser) {
-      // Update OAuth info if needed
-      if (existingUser.authProvider === "EMAIL") {
-        // User signed up with email, now logging in with Google
-        // Link the accounts
-        await prisma.user.update({
-          where: { id: existingUser.id },
-          data: {
-            providerId,
-            avatar: avatar || existingUser.avatar,
-            name: name || existingUser.name,
-          },
-        });
-      }
-      return existingUser;
+      // Link OAuth providerId and mark email as verified (Google verified it),
+      // while preserving the canonical Prisma user.id and existing role.
+      const updatedUser = await prisma.user.update({
+        where: { id: existingUser.id },
+        data: {
+          providerId,
+          emailVerified: true,
+          avatar: existingUser.avatar || avatar,
+          name: existingUser.name || name,
+        },
+      });
+      return updatedUser;
     }
 
     // Create new OAuth user (already verified)
@@ -217,8 +217,9 @@ export async function cleanupExpiredTokens() {
 /**
  * Initiate password reset - Send OTP to user's email
  */
-export async function initiatePasswordReset(email: string) {
+export async function initiatePasswordReset(rawEmail: string) {
   try {
+    const email = rawEmail.trim().toLowerCase();
     // Check if user exists
     const user = await prisma.user.findUnique({
       where: { email },

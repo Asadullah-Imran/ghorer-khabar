@@ -35,16 +35,18 @@ export async function syncUserFromSupabase(targetUserId?: string) {
 
     const userId = supabaseUser.id;
 
-    // 1. Try to find user by ID
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
+    // 1. Try to find user by ID or providerId
+    const user = await prisma.user.findFirst({
+      where: {
+        OR: [{ id: userId }, { providerId: userId }],
+      },
     });
 
     if (user) {
       return user;
     }
 
-    // 2. Self-healing: User not found by ID. Check by Email.
+    // 2. Self-healing: User not found by ID/providerId. Check by Email.
     console.log("User not found by ID. Attempting self-healing for:", userId);
 
     if (!supabaseUser.email) {
@@ -52,31 +54,27 @@ export async function syncUserFromSupabase(targetUserId?: string) {
       return null;
     }
 
+    const normalizedEmail = supabaseUser.email.trim().toLowerCase();
     const existingUserByEmail = await prisma.user.findUnique({
-      where: { email: supabaseUser.email },
-      select: { id: true },
+      where: { email: normalizedEmail },
+      select: { id: true, avatar: true },
     });
 
     if (existingUserByEmail) {
       console.log(
-        `User exists by email (${supabaseUser.email}) with different ID (${existingUserByEmail.id}). Syncing to Supabase ID (${userId}).`
+        `User exists by email (${normalizedEmail}) with ID (${existingUserByEmail.id}). Linking providerId (${userId}).`
       );
 
-      // ID Update / Sync
-      // Note: Updating ID can run into foreign key constraints if not configured with CASCADE.
-      // Assuming typical Prisma/Postgres setup where we might strictly need to update.
-      // If this fails due to FKs, manual intervention or raw SQL might be needed,
-      // but standard Prisma update is the first best attempt.
+      // Link providerId without mutating primary key `id` (which would violate FKs)
       const updatedUser = await prisma.user.update({
-        where: { email: supabaseUser.email },
+        where: { id: existingUserByEmail.id },
         data: {
-          id: userId,
-          authProvider: "GOOGLE", // Assume connected via OAuth if managing via Supabase
+          providerId: userId,
           avatar:
+            existingUserByEmail.avatar ||
             supabaseUser.user_metadata.avatar_url ||
             supabaseUser.user_metadata.picture,
           emailVerified: true,
-          // Sync other fields if needed, but be careful not to overwrite custom data
         },
       });
 
@@ -84,10 +82,12 @@ export async function syncUserFromSupabase(targetUserId?: string) {
     } else {
       // 3. Create new user
       console.log("Creating new Prisma user for Supabase ID:", userId);
+      const roleMeta = supabaseUser.user_metadata.role;
+      const safeRole = roleMeta === "SELLER" ? "SELLER" : "BUYER";
       const newUser = await prisma.user.create({
         data: {
           id: userId,
-          email: supabaseUser.email,
+          email: normalizedEmail,
           name:
             supabaseUser.user_metadata.full_name ||
             supabaseUser.user_metadata.name ||
@@ -95,8 +95,9 @@ export async function syncUserFromSupabase(targetUserId?: string) {
           avatar:
             supabaseUser.user_metadata.avatar_url ||
             supabaseUser.user_metadata.picture,
-          authProvider: "GOOGLE", // Best guess for Supabase (often OAuth)
-          role: (supabaseUser.user_metadata.role as any) || "BUYER",
+          authProvider: "GOOGLE",
+          providerId: userId,
+          role: safeRole,
           emailVerified: true,
         },
       });

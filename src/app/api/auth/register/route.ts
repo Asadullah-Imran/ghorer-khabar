@@ -49,8 +49,8 @@ export async function POST(req: Request) {
   try {
     let { email, password, name, role } = await req.json();
 
-    // Trim email and name to remove whitespace
-    email = email?.trim();
+    // Trim and normalize email and name
+    email = email?.trim().toLowerCase();
     name = name?.trim();
 
     // Validate required fields

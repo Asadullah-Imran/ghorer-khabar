@@ -1,4 +1,5 @@
 import { verifyToken } from "@/lib/auth/jwt";
+import { prisma } from "@/lib/prisma/prisma";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 
@@ -28,7 +29,21 @@ export async function getAuthUserId(): Promise<string | null> {
     } = await supabase.auth.getUser();
 
     if (supabaseUser) {
-      return supabaseUser.id;
+      // Resolve canonical Prisma User.id (handles Email-first users linked to Google OAuth)
+      const dbUser = await prisma.user.findFirst({
+        where: {
+          OR: [
+            { id: supabaseUser.id },
+            { providerId: supabaseUser.id },
+            ...(supabaseUser.email
+              ? [{ email: supabaseUser.email.toLowerCase() }]
+              : []),
+          ],
+        },
+        select: { id: true },
+      });
+
+      return dbUser?.id ?? supabaseUser.id;
     }
 
     // If no Supabase user, try JWT token (for email/password users)

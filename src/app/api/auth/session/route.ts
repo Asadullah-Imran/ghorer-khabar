@@ -15,11 +15,20 @@ export async function GET() {
       return NextResponse.json({ user: null }, { status: 200 });
     }
 
-    // Fetch fresh profile data from Prisma
-    // This is the Source of Truth for name, avatar, role, etc.
-    const dbUser = await prisma.user.findUnique({
-      where: { id: supabaseUser.id },
+    // Fetch fresh profile data from Prisma (match by id, providerId, or email
+    // to support Email-first users who later linked Google OAuth)
+    const dbUser = await prisma.user.findFirst({
+      where: {
+        OR: [
+          { id: supabaseUser.id },
+          { providerId: supabaseUser.id },
+          ...(supabaseUser.email
+            ? [{ email: supabaseUser.email.toLowerCase() }]
+            : []),
+        ],
+      },
       select: {
+        id: true,
         name: true,
         avatar: true,
         role: true,
@@ -42,6 +51,7 @@ export async function GET() {
       // This ensures the frontend gets fresh data even if Supabase metadata is stale
       const mergedUser = {
         ...supabaseUser,
+        id: dbUser.id, // Canonical Prisma User ID
         role: dbUser.role, // Top level role
         email: dbUser.email, // Ensure email matches DB
         // Expose kitchen on top-level for client guards (e.g., ChefGuard)

@@ -53,21 +53,25 @@ export async function GET(request: Request) {
         console.log("User authenticated via Google:", data.user.email);
 
         // Determine role priority: URL param > user_metadata > default to BUYER
-        let role: "BUYER" | "SELLER" | "ADMIN" = "BUYER";
+        // Note: ADMIN cannot be self-assigned via OAuth callback
+        let role: "BUYER" | "SELLER" = "BUYER";
 
         if (
           roleParam &&
-          ["buyer", "seller", "admin"].includes(roleParam.toLowerCase())
+          ["buyer", "seller"].includes(roleParam.toLowerCase())
         ) {
-          role = roleParam.toUpperCase() as "BUYER" | "SELLER" | "ADMIN";
+          role = roleParam.toUpperCase() as "BUYER" | "SELLER";
           console.log("Using role from URL param:", role);
-        } else if (data.user.user_metadata.role) {
-          role = data.user.user_metadata.role as "BUYER" | "SELLER" | "ADMIN";
+        } else if (
+          data.user.user_metadata.role === "BUYER" ||
+          data.user.user_metadata.role === "SELLER"
+        ) {
+          role = data.user.user_metadata.role;
           console.log("Using role from user_metadata:", role);
         }
 
         // Create or update user in database using the authService
-        await handleOAuthUser(
+        const dbUser = await handleOAuthUser(
           data.user.email!,
           data.user.user_metadata.full_name,
           data.user.id, // Google's providerId
@@ -79,13 +83,15 @@ export async function GET(request: Request) {
           "Database Sync Successful for:",
           data.user.email,
           "with role:",
-          role
+          dbUser.role
         );
 
-        // Redirect based on role
+        // Redirect based on the user's actual DB role
         let redirectUrl = next;
-        if (role === "SELLER") {
+        if (dbUser.role === "SELLER") {
           redirectUrl = "/chef/dashboard";
+        } else if (dbUser.role === "ADMIN") {
+          redirectUrl = "/admin/dashboard";
         }
         
         // Redirect with success
