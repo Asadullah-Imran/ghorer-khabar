@@ -70,7 +70,6 @@ export default function TabbedRecommendations({
               userRole={userRole}
               favoriteDishIds={favoriteDishIds}
               excludeIds={excludeDishIds}
-              userLocation={userLocation}
             />
           </div>
         )}
@@ -80,7 +79,8 @@ export default function TabbedRecommendations({
             <MLKitchenRecommendations
               userId={userId}
               favoriteKitchenIds={favoriteKitchenIds}
-              userLocation={userLocation}
+              userLat={userLocation?.lat}
+              userLng={userLocation?.longitude}
             />
           </div>
         )}
@@ -90,7 +90,6 @@ export default function TabbedRecommendations({
             <MLSubscriptionRecommendations
               userId={userId}
               favoritePlanIds={favoritePlanIds}
-              userLocation={userLocation}
             />
           </div>
         )}

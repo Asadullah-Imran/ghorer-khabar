@@ -221,7 +221,7 @@ async function main() {
         chef_id: SELLER_ID,
         name: item.name,
         description: item.description,
-        category: item.category,
+        category: item.category as any,
         price: item.price,
         prepTime: item.prepTime,
         calories: item.calories,

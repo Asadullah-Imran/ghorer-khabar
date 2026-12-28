@@ -15,7 +15,7 @@ interface Ingredient {
   name: string;
   quantity: number;
   unit: string;
-  cost?: number;
+  cost?: number | null;
 }
 
 interface MenuItem {

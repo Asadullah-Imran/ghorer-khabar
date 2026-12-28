@@ -42,7 +42,7 @@ export async function POST() {
         chef_id: user.id,
         name: "Chicken Curry",
         description: "Delicious homemade chicken curry",
-        category: "Main Course",
+        category: "MAIN_COURSE",
         price: 250,
         prepTime: 30,
         isVegetarian: false,

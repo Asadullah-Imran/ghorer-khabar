@@ -91,7 +91,7 @@ async function main() {
         chef_id: TARGET_CHEF_ID,
         name: dish.name,
         description: dish.description,
-        category: dish.category,
+        category: dish.category as any,
         price: dish.price,
         isAvailable: true,
         rating: 4.5,

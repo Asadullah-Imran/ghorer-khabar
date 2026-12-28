@@ -16,7 +16,7 @@ interface MenuItem {
   isVegetarian?: boolean;
   isAvailable?: boolean;
   images?: Array<{ id?: string; imageUrl?: string; order?: number }>;
-  ingredients?: Array<{ id?: string; name: string; quantity: number; unit: string; cost?: number }>;
+  ingredients?: Array<{ id?: string; name: string; quantity: number; unit: string; cost?: number | null }>;
   rating?: number;
   reviewCount?: number;
 }

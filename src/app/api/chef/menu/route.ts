@@ -182,7 +182,7 @@ export async function POST(req: NextRequest) {
         chef_id: userId,
         name,
         description,
-        category,
+        category: category as any,
         price,
         prepTime,
         calories,
