@@ -73,7 +73,7 @@ export default function ChefNavbar({
       <nav className="sticky top-0 z-50 bg-white border-b border-gray-100 shadow-sm h-16">
         <div className="max-w-7xl mx-auto px-4 h-full flex items-center justify-between">
           {/* Logo */}
-          <Link href="/chef/dashboard" className="flex items-center gap-2">
+          <Link href="/chef/dashboard" className="flex items-center gap-2 shrink-0">
             <Image
               src="/ghorer-khabar-logo.png"
               alt="Ghorer Khabar Logo"
@@ -81,7 +81,7 @@ export default function ChefNavbar({
               height={40}
               className="object-contain"
             />
-            <span className="font-bold text-xl text-brand-teal tracking-tight hidden sm:block">
+            <span className="font-bold text-lg sm:text-xl text-brand-teal tracking-tight">
               Ghorer<span className="text-primary">Khabar</span>
             </span>
           </Link>
