@@ -498,7 +498,7 @@ function SubscriptionCard({
       {Object.keys(schedule).length > 0 && (
         <div className="mb-4 p-3 bg-gray-50 rounded-lg">
           <p className="text-xs font-semibold text-gray-700 mb-2">Weekly Schedule:</p>
-          <div className="grid grid-cols-7 gap-1 text-xs">
+          <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5 text-xs">
             {["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].map((day) => {
               const daySchedule = schedule[day];
               const meals = [];
