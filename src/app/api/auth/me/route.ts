@@ -49,7 +49,8 @@ export async function GET() {
     });
 
     if (!user) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
+      cookieStore.delete("auth_token");
+      return NextResponse.json({ error: "User not found" }, { status: 401 });
     }
 
     // Format user object to match expected structure

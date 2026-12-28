@@ -26,15 +26,22 @@ const prisma = new PrismaClient({ adapter })
  * - Reviews on completed orders
  */
 
-// Helper function to generate random coordinates around Dhaka
-const generateDhakaCoordinates = () => {
-  const baseLatitude = 23.8103
-  const baseLongitude = 90.4125
-  const variation = 0.05 // ~5km range
-  
+// Real coordinates for Dhaka zones (with slight jitter for individual addresses)
+const DHAKA_ZONE_COORDS: Record<string, { latitude: number; longitude: number }> = {
+  Dhanmondi: { latitude: 23.7461, longitude: 90.3742 },
+  Gulshan: { latitude: 23.7925, longitude: 90.4078 },
+  Banani: { latitude: 23.7937, longitude: 90.4066 },
+  Uttara: { latitude: 23.8759, longitude: 90.3795 },
+  Mohammadpur: { latitude: 23.7662, longitude: 90.3589 },
+}
+
+const generateDhakaCoordinates = (zone?: string) => {
+  const base = (zone && DHAKA_ZONE_COORDS[zone]) || { latitude: 23.8103, longitude: 90.4125 }
+  const variation = 0.015 // ~1.5km radius within the zone
+
   return {
-    latitude: baseLatitude + (Math.random() - 0.5) * variation,
-    longitude: baseLongitude + (Math.random() - 0.5) * variation,
+    latitude: base.latitude + (Math.random() - 0.5) * variation,
+    longitude: base.longitude + (Math.random() - 0.5) * variation,
   }
 }
 
@@ -91,51 +98,93 @@ const createWeeklySchedule = (dishes: any[], mealsPerDay: number): Record<string
   return schedule
 }
 
-// Professional food images from Pexels - high-quality, reliable, and free
-// All images are real photos with proper licensing
+// Curated food-matched images (Unsplash + Pexels, all domains whitelisted in next.config.ts)
 const kitchenCoverImages = [
-  'https://images.pexels.com/photos/1410235/pexels-photo-1410235.jpeg?auto=compress&cs=tinysrgb&w=1400&h=800&fit=crop',
-  'https://images.pexels.com/photos/1092730/pexels-photo-1092730.jpeg?auto=compress&cs=tinysrgb&w=1400&h=800&fit=crop',
-  'https://images.pexels.com/photos/821365/pexels-photo-821365.jpeg?auto=compress&cs=tinysrgb&w=1400&h=800&fit=crop',
-  'https://images.pexels.com/photos/1624487/pexels-photo-1624487.jpeg?auto=compress&cs=tinysrgb&w=1400&h=800&fit=crop',
-  'https://images.pexels.com/photos/1624500/pexels-photo-1624500.jpeg?auto=compress&cs=tinysrgb&w=1400&h=800&fit=crop',
+  'https://images.unsplash.com/photo-1504674900247-0877df9cc836?q=80&w=1400&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1589302168068-964664d93dc0?q=80&w=1400&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?q=80&w=1400&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?q=80&w=1400&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?q=80&w=1400&auto=format&fit=crop',
 ]
 
 const dishImageBank: Record<string, string[]> = {
-  'Hyderabadi Chicken Biryani': ['https://images.pexels.com/photos/1624487/pexels-photo-1624487.jpeg?auto=compress&cs=tinysrgb&w=1200&h=800&fit=crop'],
-  'Beef Bhuna Khichuri': ['https://images.pexels.com/photos/3026808/pexels-photo-3026808.jpeg?auto=compress&cs=tinysrgb&w=1200&h=800&fit=crop'],
-  'Mutton Kacchi Biryani': ['https://images.pexels.com/photos/821365/pexels-photo-821365.jpeg?auto=compress&cs=tinysrgb&w=1200&h=800&fit=crop'],
-  'Chicken Korma': ['https://images.pexels.com/photos/1092730/pexels-photo-1092730.jpeg?auto=compress&cs=tinysrgb&w=1200&h=800&fit=crop'],
-  'Shorshe Ilish': ['https://images.pexels.com/photos/1028714/pexels-photo-1028714.jpeg?auto=compress&cs=tinysrgb&w=1200&h=800&fit=crop'],
-  'Vegetable Khichuri': ['https://images.pexels.com/photos/1410235/pexels-photo-1410235.jpeg?auto=compress&cs=tinysrgb&w=1200&h=800&fit=crop'],
-  'Rui Macher Kalia': ['https://images.pexels.com/photos/1092730/pexels-photo-1092730.jpeg?auto=compress&cs=tinysrgb&w=1200&h=800&fit=crop'],
-  'Chingri Malai Curry': ['https://images.pexels.com/photos/1028714/pexels-photo-1028714.jpeg?auto=compress&cs=tinysrgb&w=1200&h=800&fit=crop'],
-  'Chicken Rezala': ['https://images.pexels.com/photos/3026808/pexels-photo-3026808.jpeg?auto=compress&cs=tinysrgb&w=1200&h=800&fit=crop'],
-  'Paneer Butter Masala': ['https://images.pexels.com/photos/1624500/pexels-photo-1624500.jpeg?auto=compress&cs=tinysrgb&w=1200&h=800&fit=crop'],
-  'Aloo Paratha with Curd': ['https://images.pexels.com/photos/1410235/pexels-photo-1410235.jpeg?auto=compress&cs=tinysrgb&w=1200&h=800&fit=crop'],
-  'Egg Bhurji with Ruti': ['https://images.pexels.com/photos/821365/pexels-photo-821365.jpeg?auto=compress&cs=tinysrgb&w=1200&h=800&fit=crop'],
-  'Puri with Aloo Bhaji': ['https://images.pexels.com/photos/1092730/pexels-photo-1092730.jpeg?auto=compress&cs=tinysrgb&w=1200&h=800&fit=crop'],
-  'Dal Tadka': ['https://images.pexels.com/photos/1410235/pexels-photo-1410235.jpeg?auto=compress&cs=tinysrgb&w=1200&h=800&fit=crop'],
-  'Mixed Vegetable Bhaji': ['https://images.pexels.com/photos/1028714/pexels-photo-1028714.jpeg?auto=compress&cs=tinysrgb&w=1200&h=800&fit=crop'],
-  'Begun Bhaji': ['https://images.pexels.com/photos/821365/pexels-photo-821365.jpeg?auto=compress&cs=tinysrgb&w=1200&h=800&fit=crop'],
-  'Raita': ['https://images.pexels.com/photos/3026808/pexels-photo-3026808.jpeg?auto=compress&cs=tinysrgb&w=1200&h=800&fit=crop'],
-  'Payesh': ['https://images.pexels.com/photos/1624500/pexels-photo-1624500.jpeg?auto=compress&cs=tinysrgb&w=1200&h=800&fit=crop'],
-  'Mishti Doi': ['https://images.pexels.com/photos/1410235/pexels-photo-1410235.jpeg?auto=compress&cs=tinysrgb&w=1200&h=800&fit=crop'],
-  'Rosogolla': ['https://images.pexels.com/photos/1092730/pexels-photo-1092730.jpeg?auto=compress&cs=tinysrgb&w=1200&h=800&fit=crop'],
-  'Gulab Jamun': ['https://images.pexels.com/photos/821365/pexels-photo-821365.jpeg?auto=compress&cs=tinysrgb&w=1200&h=800&fit=crop'],
+  'Hyderabadi Chicken Biryani': [
+    'https://images.unsplash.com/photo-1589302168068-964664d93dc0?q=80&w=1200&auto=format&fit=crop',
+    'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?q=80&w=1200&auto=format&fit=crop',
+  ],
+  'Beef Bhuna Khichuri': [
+    'https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?q=80&w=1200&auto=format&fit=crop',
+  ],
+  'Mutton Kacchi Biryani': [
+    'https://images.unsplash.com/photo-1633945274405-b6c8069047b0?q=80&w=1200&auto=format&fit=crop',
+  ],
+  'Chicken Korma': [
+    'https://images.unsplash.com/photo-1588166524941-3bf61a9c41db?q=80&w=1200&auto=format&fit=crop',
+  ],
+  'Shorshe Ilish': [
+    'https://images.unsplash.com/photo-1695287518465-27a36cb76742?q=80&w=1200&auto=format&fit=crop',
+  ],
+  'Vegetable Khichuri': [
+    'https://images.unsplash.com/photo-1596797038530-2c107229654b?q=80&w=1200&auto=format&fit=crop',
+  ],
+  'Rui Macher Kalia': [
+    'https://images.unsplash.com/photo-1598514982205-f36b96d1e8d4?q=80&w=1200&auto=format&fit=crop',
+  ],
+  'Chingri Malai Curry': [
+    'https://images.unsplash.com/photo-1565557623262-b51c2513a641?q=80&w=1200&auto=format&fit=crop',
+  ],
+  'Chicken Rezala': [
+    'https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?q=80&w=1200&auto=format&fit=crop',
+  ],
+  'Paneer Butter Masala': [
+    'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?q=80&w=1200&auto=format&fit=crop',
+  ],
+  'Aloo Paratha with Curd': [
+    'https://images.unsplash.com/photo-1626074353765-517a681e40be?q=80&w=1200&auto=format&fit=crop',
+  ],
+  'Egg Bhurji with Ruti': [
+    'https://images.unsplash.com/photo-1525351484163-7529414344d8?q=80&w=1200&auto=format&fit=crop',
+  ],
+  'Puri with Aloo Bhaji': [
+    'https://images.unsplash.com/photo-1601050690597-df0568f70950?q=80&w=1200&auto=format&fit=crop',
+  ],
+  'Dal Tadka': [
+    'https://images.unsplash.com/photo-1511914678378-2906b1f69dcf?q=80&w=1200&auto=format&fit=crop',
+  ],
+  'Mixed Vegetable Bhaji': [
+    'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?q=80&w=1200&auto=format&fit=crop',
+  ],
+  'Begun Bhaji': [
+    'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?q=80&w=1200&auto=format&fit=crop',
+  ],
+  'Raita': [
+    'https://images.unsplash.com/photo-1488477181946-6428a0291777?q=80&w=1200&auto=format&fit=crop',
+  ],
+  'Payesh': [
+    'https://images.unsplash.com/photo-1571877227200-a0d98ea607e9?q=80&w=1200&auto=format&fit=crop',
+  ],
+  'Mishti Doi': [
+    'https://images.unsplash.com/photo-1488477181946-6428a0291777?q=80&w=1200&auto=format&fit=crop',
+  ],
+  'Rosogolla': [
+    'https://images.unsplash.com/photo-1666190092159-3171cf0fbb12?q=80&w=1200&auto=format&fit=crop',
+  ],
+  'Gulab Jamun': [
+    'https://images.unsplash.com/photo-1666190092159-3171cf0fbb12?q=80&w=1200&auto=format&fit=crop',
+  ],
 }
 
 const dishImageFallbacks = [
-  'https://images.pexels.com/photos/1624487/pexels-photo-1624487.jpeg?auto=compress&cs=tinysrgb&w=1200&h=800&fit=crop',
-  'https://images.pexels.com/photos/1028714/pexels-photo-1028714.jpeg?auto=compress&cs=tinysrgb&w=1200&h=800&fit=crop',
-  'https://images.pexels.com/photos/3026808/pexels-photo-3026808.jpeg?auto=compress&cs=tinysrgb&w=1200&h=800&fit=crop',
+  'https://images.unsplash.com/photo-1589302168068-964664d93dc0?q=80&w=1200&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1504674900247-0877df9cc836?q=80&w=1200&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?q=80&w=1200&auto=format&fit=crop',
 ]
 
 const planCoverImages = [
-  'https://images.pexels.com/photos/1410235/pexels-photo-1410235.jpeg?auto=compress&cs=tinysrgb&w=1400&h=800&fit=crop',
-  'https://images.pexels.com/photos/1092730/pexels-photo-1092730.jpeg?auto=compress&cs=tinysrgb&w=1400&h=800&fit=crop',
-  'https://images.pexels.com/photos/1028714/pexels-photo-1028714.jpeg?auto=compress&cs=tinysrgb&w=1400&h=800&fit=crop',
-  'https://images.pexels.com/photos/821365/pexels-photo-821365.jpeg?auto=compress&cs=tinysrgb&w=1400&h=800&fit=crop',
+  'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?q=80&w=1400&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1504674900247-0877df9cc836?q=80&w=1400&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1562059390-a761a084768e?q=80&w=1400&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?q=80&w=1400&auto=format&fit=crop',
 ]
 
 const getKitchenCoverImage = (index: number) => kitchenCoverImages[index % kitchenCoverImages.length]
@@ -159,6 +208,7 @@ async function main() {
   await prisma.orderItem.deleteMany({})
   await prisma.order.deleteMany({})
   await prisma.subscription_plans.deleteMany({})
+  await prisma.inventory_items.deleteMany({})
   await prisma.ingredients.deleteMany({})
   await prisma.menu_item_images.deleteMany({})
   await prisma.menu_items.deleteMany({})
@@ -239,7 +289,7 @@ async function main() {
   const kitchens: any[] = []
 
   for (const [sellerIndex, sellerData] of sellersData.entries()) {
-    const coords = generateDhakaCoordinates()
+    const coords = generateDhakaCoordinates(sellerData.area)
     
     // Create seller user
     const seller = await prisma.user.create({
@@ -295,6 +345,20 @@ async function main() {
         deliveryRate: randomRating(0.90, 0.99), // 90%-99% as decimal
         coverImage: getKitchenCoverImage(sellerIndex),
         profileImage: `https://ui-avatars.com/api/?name=${encodeURIComponent(sellerData.kitchenName)}&background=random`,
+        max_capacity: 15,
+        breakfast_capacity: 10,
+        lunch_capacity: 20,
+        snacks_capacity: 12,
+        dinner_capacity: 20,
+        operatingDays: {
+          SATURDAY: true,
+          SUNDAY: true,
+          MONDAY: true,
+          TUESDAY: true,
+          WEDNESDAY: true,
+          THURSDAY: true,
+          FRIDAY: true,
+        },
       },
     })
     kitchens.push(kitchen)
@@ -307,62 +371,278 @@ async function main() {
 
   const dishTemplates = [
     // Main Courses
-    { name: 'Hyderabadi Chicken Biryani', category: 'MAIN_COURSE', tags: ['Rice', 'Chicken', 'Spicy', 'Biryani'], price: 350, prepTime: 45, calories: 800, spiciness: 'Medium', isVegetarian: false },
-    { name: 'Beef Bhuna Khichuri', category: 'MAIN_COURSE', tags: ['Rice', 'Beef', 'Spicy', 'Traditional'], price: 420, prepTime: 50, calories: 950, spiciness: 'High', isVegetarian: false },
-    { name: 'Mutton Kacchi Biryani', category: 'MAIN_COURSE', tags: ['Rice', 'Mutton', 'Biryani', 'Premium'], price: 550, prepTime: 120, calories: 1200, spiciness: 'Medium', isVegetarian: false },
-    { name: 'Chicken Korma', category: 'MAIN_COURSE', tags: ['Chicken', 'Curry', 'Mild', 'Creamy'], price: 280, prepTime: 40, calories: 550, spiciness: 'Mild', isVegetarian: false },
-    { name: 'Shorshe Ilish', category: 'MAIN_COURSE', tags: ['Fish', 'Ilish', 'Mustard', 'Traditional'], price: 650, prepTime: 40, calories: 600, spiciness: 'High', isVegetarian: false },
-    { name: 'Vegetable Khichuri', category: 'MAIN_COURSE', tags: ['Rice', 'Vegetarian', 'Healthy', 'Comfort'], price: 180, prepTime: 35, calories: 400, spiciness: 'Medium', isVegetarian: true },
-    { name: 'Rui Macher Kalia', category: 'MAIN_COURSE', tags: ['Fish', 'Rui', 'Curry', 'Homestyle'], price: 280, prepTime: 35, calories: 480, spiciness: 'Medium', isVegetarian: false },
-    { name: 'Chingri Malai Curry', category: 'MAIN_COURSE', tags: ['Prawn', 'Coconut', 'Mild', 'Premium'], price: 480, prepTime: 30, calories: 520, spiciness: 'Mild', isVegetarian: false },
-    { name: 'Chicken Rezala', category: 'MAIN_COURSE', tags: ['Chicken', 'Curry', 'Yogurt', 'Festive'], price: 320, prepTime: 45, calories: 620, spiciness: 'Medium', isVegetarian: false },
-    { name: 'Paneer Butter Masala', category: 'MAIN_COURSE', tags: ['Vegetarian', 'Paneer', 'Creamy', 'Mild'], price: 240, prepTime: 30, calories: 450, spiciness: 'Mild', isVegetarian: true },
-    
-    // Breakfast Items
-    { name: 'Aloo Paratha with Curd', category: 'BREAKFAST', tags: ['Bread', 'Potato', 'Vegetarian', 'Homestyle'], price: 120, prepTime: 25, calories: 450, spiciness: 'Mild', isVegetarian: true },
-    { name: 'Egg Bhurji with Ruti', category: 'BREAKFAST', tags: ['Egg', 'Bread', 'Protein', 'Quick'], price: 150, prepTime: 20, calories: 380, spiciness: 'Medium', isVegetarian: false },
-    { name: 'Puri with Aloo Bhaji', category: 'BREAKFAST', tags: ['Bread', 'Potato', 'Vegetarian', 'Fried'], price: 130, prepTime: 30, calories: 520, spiciness: 'Mild', isVegetarian: true },
-    
-    // Side Dishes
-    { name: 'Dal Tadka', category: 'SIDE_DISH', tags: ['Dal', 'Lentils', 'Vegetarian', 'Healthy'], price: 100, prepTime: 20, calories: 200, spiciness: 'Mild', isVegetarian: true },
-    { name: 'Mixed Vegetable Bhaji', category: 'SIDE_DISH', tags: ['Vegetarian', 'Vegetables', 'Healthy', 'Light'], price: 80, prepTime: 25, calories: 150, spiciness: 'Mild', isVegetarian: true },
-    { name: 'Begun Bhaji', category: 'SIDE_DISH', tags: ['Vegetarian', 'Eggplant', 'Fried', 'Traditional'], price: 70, prepTime: 20, calories: 120, spiciness: 'Medium', isVegetarian: true },
-    { name: 'Raita', category: 'SIDE_DISH', tags: ['Yogurt', 'Vegetarian', 'Cooling', 'Light'], price: 50, prepTime: 10, calories: 80, spiciness: 'None', isVegetarian: true },
-    
-    // Desserts
-    { name: 'Payesh', category: 'DESSERT', tags: ['Sweet', 'Rice', 'Milk', 'Traditional'], price: 150, prepTime: 60, calories: 350, spiciness: 'None', isVegetarian: true },
-    { name: 'Mishti Doi', category: 'DESSERT', tags: ['Sweet', 'Yogurt', 'Traditional', 'Bengali'], price: 120, prepTime: 30, calories: 280, spiciness: 'None', isVegetarian: true },
-    { name: 'Rosogolla', category: 'DESSERT', tags: ['Sweet', 'Syrup', 'Traditional', 'Bengali'], price: 100, prepTime: 40, calories: 250, spiciness: 'None', isVegetarian: true },
-    { name: 'Gulab Jamun', category: 'DESSERT', tags: ['Sweet', 'Fried', 'Syrup', 'Festive'], price: 130, prepTime: 45, calories: 300, spiciness: 'None', isVegetarian: true },
-  ];
+    {
+      name: 'Hyderabadi Chicken Biryani',
+      category: 'MAIN_COURSE',
+      description: 'Authentic Hyderabadi Dum Biryani cooked with aged basmati rice, tender marinated chicken, and aromatic saffron spices.',
+      tags: ['Rice', 'Chicken', 'Spicy', 'Biryani'],
+      price: 350, prepTime: 45, calories: 800, spiciness: 'Medium', isVegetarian: false,
+      ingredients: [
+        { name: 'Basmati Rice', quantity: 0.25, unit: 'kg', cost: 45 },
+        { name: 'Chicken', quantity: 0.3, unit: 'kg', cost: 90 },
+        { name: 'Yogurt', quantity: 0.1, unit: 'liters', cost: 20 },
+        { name: 'Ghee', quantity: 0.03, unit: 'kg', cost: 35 },
+      ],
+    },
+    {
+      name: 'Beef Bhuna Khichuri',
+      category: 'MAIN_COURSE',
+      description: 'Traditional Bengali Beef Khichuri slow-cooked with chinigura rice, roasted moong dal, and tender spiced beef.',
+      tags: ['Rice', 'Beef', 'Spicy', 'Traditional'],
+      price: 420, prepTime: 50, calories: 950, spiciness: 'High', isVegetarian: false,
+      ingredients: [
+        { name: 'Chinigura Rice', quantity: 0.25, unit: 'kg', cost: 40 },
+        { name: 'Moong Dal', quantity: 0.15, unit: 'kg', cost: 25 },
+        { name: 'Beef', quantity: 0.25, unit: 'kg', cost: 185 },
+      ],
+    },
+    {
+      name: 'Mutton Kacchi Biryani',
+      category: 'MAIN_COURSE',
+      description: 'Classic Dhaka-style Kacchi Biryani with marinated mutton, potatoes, and fragrant basmati rice steamed on dum.',
+      tags: ['Rice', 'Mutton', 'Biryani', 'Premium'],
+      price: 550, prepTime: 120, calories: 1200, spiciness: 'Medium', isVegetarian: false,
+      ingredients: [
+        { name: 'Mutton', quantity: 0.3, unit: 'kg', cost: 270 },
+        { name: 'Basmati Rice', quantity: 0.25, unit: 'kg', cost: 45 },
+        { name: 'Potatoes', quantity: 0.1, unit: 'kg', cost: 8 },
+        { name: 'Ghee', quantity: 0.04, unit: 'kg', cost: 45 },
+      ],
+    },
+    {
+      name: 'Chicken Korma',
+      category: 'MAIN_COURSE',
+      description: 'Mild and creamy Bengali chicken korma simmered with yogurt, fried onions, and aromatic whole spices.',
+      tags: ['Chicken', 'Curry', 'Mild', 'Creamy'],
+      price: 280, prepTime: 40, calories: 550, spiciness: 'Mild', isVegetarian: false,
+      ingredients: [
+        { name: 'Chicken', quantity: 0.3, unit: 'kg', cost: 90 },
+        { name: 'Yogurt', quantity: 0.1, unit: 'liters', cost: 20 },
+        { name: 'Onions', quantity: 0.1, unit: 'kg', cost: 10 },
+      ],
+    },
+    {
+      name: 'Shorshe Ilish',
+      category: 'MAIN_COURSE',
+      description: 'Fresh Padma Hilsa fish simmered in a pungent mustard-turmeric gravy with green chilies.',
+      tags: ['Fish', 'Ilish', 'Mustard', 'Traditional'],
+      price: 650, prepTime: 40, calories: 600, spiciness: 'High', isVegetarian: false,
+      ingredients: [
+        { name: 'Hilsa Fish', quantity: 2, unit: 'pcs', cost: 420 },
+        { name: 'Mustard Oil', quantity: 0.05, unit: 'liters', cost: 20 },
+        { name: 'Mustard Seeds', quantity: 0.03, unit: 'kg', cost: 15 },
+      ],
+    },
+    {
+      name: 'Vegetable Khichuri',
+      category: 'MAIN_COURSE',
+      description: 'Comforting homestyle rice and lentil khichuri cooked with seasonal vegetables and mild spices.',
+      tags: ['Rice', 'Vegetarian', 'Healthy', 'Comfort'],
+      price: 180, prepTime: 35, calories: 400, spiciness: 'Medium', isVegetarian: true,
+      ingredients: [
+        { name: 'Chinigura Rice', quantity: 0.2, unit: 'kg', cost: 32 },
+        { name: 'Moong Dal', quantity: 0.1, unit: 'kg', cost: 16 },
+        { name: 'Mixed Vegetables', quantity: 0.2, unit: 'kg', cost: 25 },
+      ],
+    },
+    {
+      name: 'Rui Macher Kalia',
+      category: 'MAIN_COURSE',
+      description: 'Traditional Bengali Rui fish curry cooked in rich onion-tomato gravy with garam masala.',
+      tags: ['Fish', 'Rui', 'Curry', 'Homestyle'],
+      price: 280, prepTime: 35, calories: 480, spiciness: 'Medium', isVegetarian: false,
+      ingredients: [
+        { name: 'Rui Fish', quantity: 2, unit: 'pcs', cost: 140 },
+        { name: 'Onions', quantity: 0.1, unit: 'kg', cost: 10 },
+        { name: 'Tomatoes', quantity: 0.1, unit: 'kg', cost: 12 },
+      ],
+    },
+    {
+      name: 'Chingri Malai Curry',
+      category: 'MAIN_COURSE',
+      description: 'Jumbo prawns gently poached in velvety coconut milk curry with aromatic Bengali spices.',
+      tags: ['Prawn', 'Coconut', 'Mild', 'Premium'],
+      price: 480, prepTime: 30, calories: 520, spiciness: 'Mild', isVegetarian: false,
+      ingredients: [
+        { name: 'Tiger Prawns', quantity: 0.25, unit: 'kg', cost: 260 },
+        { name: 'Coconut Milk', quantity: 0.2, unit: 'liters', cost: 45 },
+        { name: 'Ghee', quantity: 0.02, unit: 'kg', cost: 24 },
+      ],
+    },
+    {
+      name: 'Chicken Rezala',
+      category: 'MAIN_COURSE',
+      description: 'Royal white-gravy chicken curry flavored with kewra water, cashews, and black pepper.',
+      tags: ['Chicken', 'Curry', 'Yogurt', 'Festive'],
+      price: 320, prepTime: 45, calories: 620, spiciness: 'Medium', isVegetarian: false,
+      ingredients: [
+        { name: 'Chicken', quantity: 0.3, unit: 'kg', cost: 90 },
+        { name: 'Yogurt', quantity: 0.1, unit: 'liters', cost: 20 },
+        { name: 'Cashews', quantity: 0.02, unit: 'kg', cost: 30 },
+      ],
+    },
+    {
+      name: 'Paneer Butter Masala',
+      category: 'MAIN_COURSE',
+      description: 'Soft cottage cheese cubes simmered in rich, buttery tomato and cashew gravy.',
+      tags: ['Vegetarian', 'Paneer', 'Creamy', 'Mild'],
+      price: 240, prepTime: 30, calories: 450, spiciness: 'Mild', isVegetarian: true,
+      ingredients: [
+        { name: 'Paneer', quantity: 0.2, unit: 'kg', cost: 110 },
+        { name: 'Tomatoes', quantity: 0.15, unit: 'kg', cost: 18 },
+        { name: 'Butter', quantity: 0.03, unit: 'kg', cost: 25 },
+      ],
+    },
 
-  const descriptions = [
-    'Authentic Bengali recipe made with love and care.',
-    'Traditional home-style cooking with fresh ingredients.',
-    'A family favorite passed down through generations.',
-    'Expertly crafted with aromatic spices.',
-    'Perfect blend of flavors and textures.',
-    'Made fresh daily with premium ingredients.',
-    'Chef\'s special recipe that customers love.',
-    'Classic dish prepared the traditional way.',
-    'Comfort food at its finest.',
-    'Delicious and satisfying every time.',
+    // Breakfast Items
+    {
+      name: 'Aloo Paratha with Curd',
+      category: 'BREAKFAST',
+      description: 'Flaky whole-wheat flatbreads stuffed with spiced mashed potatoes, served with fresh curd.',
+      tags: ['Bread', 'Potato', 'Vegetarian', 'Homestyle'],
+      price: 120, prepTime: 25, calories: 450, spiciness: 'Mild', isVegetarian: true,
+      ingredients: [
+        { name: 'Wheat Flour', quantity: 0.2, unit: 'kg', cost: 16 },
+        { name: 'Potatoes', quantity: 0.15, unit: 'kg', cost: 12 },
+        { name: 'Yogurt', quantity: 0.1, unit: 'liters', cost: 20 },
+      ],
+    },
+    {
+      name: 'Egg Bhurji with Ruti',
+      category: 'BREAKFAST',
+      description: 'Spiced scrambled eggs with onions, tomatoes, and green chilies paired with 3 soft handmade rutis.',
+      tags: ['Egg', 'Bread', 'Protein', 'Quick'],
+      price: 150, prepTime: 20, calories: 380, spiciness: 'Medium', isVegetarian: false,
+      ingredients: [
+        { name: 'Eggs', quantity: 2, unit: 'pcs', cost: 28 },
+        { name: 'Wheat Flour', quantity: 0.15, unit: 'kg', cost: 12 },
+        { name: 'Onions', quantity: 0.05, unit: 'kg', cost: 5 },
+      ],
+    },
+    {
+      name: 'Puri with Aloo Bhaji',
+      category: 'BREAKFAST',
+      description: 'Golden puffed puris served with homestyle spiced potato bhaji — a classic weekend breakfast.',
+      tags: ['Bread', 'Potato', 'Vegetarian', 'Fried'],
+      price: 130, prepTime: 30, calories: 520, spiciness: 'Mild', isVegetarian: true,
+      ingredients: [
+        { name: 'Wheat Flour', quantity: 0.2, unit: 'kg', cost: 16 },
+        { name: 'Potatoes', quantity: 0.2, unit: 'kg', cost: 16 },
+        { name: 'Cooking Oil', quantity: 0.05, unit: 'liters', cost: 10 },
+      ],
+    },
+
+    // Side Dishes
+    {
+      name: 'Dal Tadka',
+      category: 'SIDE_DISH',
+      description: 'Creamy yellow lentils tempered with roasted garlic, cumin seeds, and dried red chilies.',
+      tags: ['Dal', 'Lentils', 'Vegetarian', 'Healthy'],
+      price: 100, prepTime: 20, calories: 200, spiciness: 'Mild', isVegetarian: true,
+      ingredients: [
+        { name: 'Moong Dal', quantity: 0.12, unit: 'kg', cost: 20 },
+        { name: 'Ghee', quantity: 0.015, unit: 'kg', cost: 18 },
+        { name: 'Garlic', quantity: 0.02, unit: 'kg', cost: 5 },
+      ],
+    },
+    {
+      name: 'Mixed Vegetable Bhaji',
+      category: 'SIDE_DISH',
+      description: 'Lightly stir-fried seasonal vegetables with turmeric, cumin, and fresh coriander.',
+      tags: ['Vegetarian', 'Vegetables', 'Healthy', 'Light'],
+      price: 80, prepTime: 25, calories: 150, spiciness: 'Mild', isVegetarian: true,
+      ingredients: [
+        { name: 'Mixed Vegetables', quantity: 0.25, unit: 'kg', cost: 30 },
+        { name: 'Cooking Oil', quantity: 0.02, unit: 'liters', cost: 4 },
+      ],
+    },
+    {
+      name: 'Begun Bhaji',
+      category: 'SIDE_DISH',
+      description: 'Crispy pan-fried eggplant slices marinated in turmeric, chili powder, and mustard oil.',
+      tags: ['Vegetarian', 'Eggplant', 'Fried', 'Traditional'],
+      price: 70, prepTime: 20, calories: 120, spiciness: 'Medium', isVegetarian: true,
+      ingredients: [
+        { name: 'Eggplant', quantity: 0.25, unit: 'kg', cost: 22 },
+        { name: 'Mustard Oil', quantity: 0.03, unit: 'liters', cost: 12 },
+      ],
+    },
+    {
+      name: 'Raita',
+      category: 'SIDE_DISH',
+      description: 'Cool whipped yogurt mixed with grated cucumber, roasted cumin, and fresh mint.',
+      tags: ['Yogurt', 'Vegetarian', 'Cooling', 'Light'],
+      price: 50, prepTime: 10, calories: 80, spiciness: 'None', isVegetarian: true,
+      ingredients: [
+        { name: 'Yogurt', quantity: 0.15, unit: 'liters', cost: 25 },
+        { name: 'Cucumber', quantity: 0.08, unit: 'kg', cost: 6 },
+      ],
+    },
+
+    // Desserts
+    {
+      name: 'Payesh',
+      category: 'DESSERT',
+      description: 'Traditional Bengali rice pudding slow-simmered in thickened milk with cardamom, raisins, and nuts.',
+      tags: ['Sweet', 'Rice', 'Milk', 'Traditional'],
+      price: 150, prepTime: 60, calories: 350, spiciness: 'None', isVegetarian: true,
+      ingredients: [
+        { name: 'Milk', quantity: 0.5, unit: 'liters', cost: 45 },
+        { name: 'Chinigura Rice', quantity: 0.05, unit: 'kg', cost: 8 },
+        { name: 'Sugar', quantity: 0.08, unit: 'kg', cost: 10 },
+      ],
+    },
+    {
+      name: 'Mishti Doi',
+      category: 'DESSERT',
+      description: 'Authentic caramelized sweet yogurt set in earthen pots for a rich, creamy texture.',
+      tags: ['Sweet', 'Yogurt', 'Traditional', 'Bengali'],
+      price: 120, prepTime: 30, calories: 280, spiciness: 'None', isVegetarian: true,
+      ingredients: [
+        { name: 'Milk', quantity: 0.4, unit: 'liters', cost: 36 },
+        { name: 'Sugar', quantity: 0.08, unit: 'kg', cost: 10 },
+      ],
+    },
+    {
+      name: 'Rosogolla',
+      category: 'DESSERT',
+      description: 'Soft, spongy cottage-cheese dumplings poached in light, fragrant sugar syrup.',
+      tags: ['Sweet', 'Syrup', 'Traditional', 'Bengali'],
+      price: 100, prepTime: 40, calories: 250, spiciness: 'None', isVegetarian: true,
+      ingredients: [
+        { name: 'Milk', quantity: 0.5, unit: 'liters', cost: 45 },
+        { name: 'Sugar', quantity: 0.15, unit: 'kg', cost: 18 },
+      ],
+    },
+    {
+      name: 'Gulab Jamun',
+      category: 'DESSERT',
+      description: 'Warm, melt-in-the-mouth milk-solid dumplings soaked in cardamom-rose syrup.',
+      tags: ['Sweet', 'Fried', 'Syrup', 'Festive'],
+      price: 130, prepTime: 45, calories: 300, spiciness: 'None', isVegetarian: true,
+      ingredients: [
+        { name: 'Milk Powder', quantity: 0.1, unit: 'kg', cost: 45 },
+        { name: 'Sugar', quantity: 0.15, unit: 'kg', cost: 18 },
+        { name: 'Ghee', quantity: 0.03, unit: 'kg', cost: 35 },
+      ],
+    },
   ]
 
   const allDishes: any[] = []
 
   for (const kitchen of kitchens) {
     const seller = sellers.find(s => s.id === kitchen.sellerId)!
-    
-    // Each kitchen gets 12 dishes (mix of different types)
+    const chefIngredientsMap = new Map<string, { unit: string; unitCost: number }>()
+
+    // Each kitchen gets 12 distinct dishes
     const kitchenDishes = pickRandom(dishTemplates, 12)
-    
+
     for (const dishTemplate of kitchenDishes) {
       const dish = await prisma.menu_items.create({
         data: {
           chef_id: seller.id,
-          name: `${dishTemplate.name}`,
-          description: descriptions[Math.floor(Math.random() * descriptions.length)],
+          name: dishTemplate.name,
+          description: dishTemplate.description,
           category: dishTemplate.category as any,
           tags: dishTemplate.tags,
           price: generatePrice(dishTemplate.price - 25, dishTemplate.price + 25),
@@ -372,7 +652,7 @@ async function main() {
           isVegetarian: dishTemplate.isVegetarian,
           isAvailable: Math.random() > 0.1, // 90% available
           rating: randomRating(3.8, 5.0),
-          reviewCount: Math.floor(Math.random() * 30),
+          reviewCount: Math.floor(Math.random() * 15) + 5,
           updatedAt: new Date(),
           menu_item_images: {
             create: [
@@ -383,18 +663,45 @@ async function main() {
             ],
           },
           ingredients: {
-            create: [
-              { name: 'Rice/Main Ingredient', quantity: 500, unit: 'g', cost: 60 },
-              { name: 'Spices Mix', quantity: 50, unit: 'g', cost: 20 },
-              { name: 'Oil/Ghee', quantity: 50, unit: 'ml', cost: 30 },
-            ],
+            create: dishTemplate.ingredients,
           },
         },
       })
       allDishes.push(dish)
+
+      for (const ing of dishTemplate.ingredients) {
+        if (!chefIngredientsMap.has(ing.name)) {
+          chefIngredientsMap.set(ing.name, {
+            unit: ing.unit,
+            unitCost: Math.round(ing.cost / (ing.quantity || 1)),
+          })
+        }
+      }
     }
-    
-    console.log(`✅ Created ${kitchenDishes.length} dishes for ${kitchen.name}`)
+
+    // Seed realistic inventory items for this chef based on their actual recipe ingredients
+    for (const [ingName, meta] of chefIngredientsMap.entries()) {
+      const reorderLevel = meta.unit === 'pcs' ? 10 : 2
+      const currentStock =
+        meta.unit === 'pcs'
+          ? Math.floor(Math.random() * 30) + 5
+          : Math.round((Math.random() * 8 + 1) * 10) / 10
+
+      await prisma.inventory_items.create({
+        data: {
+          chef_id: seller.id,
+          name: ingName,
+          unit: meta.unit,
+          currentStock,
+          demandFromOrders: 0,
+          forecastDemand: 0,
+          reorderLevel,
+          unitCost: meta.unitCost,
+        },
+      })
+    }
+
+    console.log(`✅ Created ${kitchenDishes.length} dishes & ${chefIngredientsMap.size} inventory items for ${kitchen.name}`)
   }
 
   // ==================== STEP 3: Create Subscription Plans ====================
@@ -481,8 +788,9 @@ async function main() {
     const fullName = `${firstName} ${lastName}`
     const email = `${firstName.toLowerCase()}.${lastName.toLowerCase()}${i}@customer.com`
     
-    const coords = generateDhakaCoordinates()
-    
+    const customerZone = ['Dhanmondi', 'Gulshan', 'Banani', 'Uttara', 'Mohammadpur'][i % 5]
+    const coords = generateDhakaCoordinates(customerZone)
+
     const customer = await prisma.user.create({
       data: {
         id: `customer_${Math.random().toString(36).substring(7)}`,
@@ -495,8 +803,8 @@ async function main() {
         addresses: {
           create: {
             label: 'Home',
-            address: `House ${10 + i}, Road ${5 + (i % 10)}, Dhaka`,
-            zone: ['Dhanmondi', 'Gulshan', 'Banani', 'Uttara', 'Mohammadpur'][i % 5],
+            address: `House ${10 + i}, Road ${5 + (i % 10)}, ${customerZone}, Dhaka`,
+            zone: customerZone,
             latitude: coords.latitude,
             longitude: coords.longitude,
             isDefault: true,
